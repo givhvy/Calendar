@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Calendar - Lịch cá nhân</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Custom CSS for grid alignment -->
+    <link rel="stylesheet" href="styles.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        dark: {
+                            50: '#f8f9fa',
+                            100: '#e9ecef',
+                            200: '#dee2e6',
+                            300: '#5f6368',
+                            400: '#3c4043',
+                            500: '#35363a',
+                            600: '#292a2d',
+                            700: '#202124',
+                            800: '#18191b',
+                            900: '#0d0e0f',
+                        },
+                        accent: {
+                            DEFAULT: '#8ab4f8',
+                            hover: '#aecbfa',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #292a2d;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #5f6368;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #9aa0a6;
+        }
+
+        /* Color scheme for time input */
+        input[type="time"] {
+            color-scheme: dark;
+        }
+
+        /* Event positioning */
+        .event {
+            position: absolute;
+            left: 2px;
+            right: 2px;
+        }
+
+        /* Animation */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.2s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-dark-700 text-gray-100 overflow-x-hidden">
+    <div class="flex flex-col h-screen">
+        <!-- Header -->
+        <header class="bg-dark-600 border-b border-dark-300 h-16 px-4 flex items-center justify-between shadow-lg">
+            <div class="flex items-center gap-4">
+                <button id="menuBtn" class="p-2 hover:bg-dark-400 rounded-full transition-all duration-200 text-gray-400 hover:text-gray-100">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+                <div class="flex items-center gap-3">
+                    <svg class="w-10 h-10 text-accent" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/>
+                    </svg>
+                    <h1 class="text-xl font-normal text-gray-100">Lịch</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <button id="todayBtn" class="px-4 py-2 bg-dark-500 hover:bg-dark-400 border border-dark-300 rounded-md transition-all duration-200 text-sm font-medium">
+                    Hôm nay
+                </button>
+                <button id="prevBtn" class="p-2 hover:bg-dark-400 rounded-md transition-all duration-200 text-xl font-light">
+                    ‹
+                </button>
+                <button id="nextBtn" class="p-2 hover:bg-dark-400 rounded-md transition-all duration-200 text-xl font-light">
+                    ›
+                </button>
+                <h2 id="currentMonth" class="text-lg font-normal min-w-[180px] text-center"></h2>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="themeToggle" class="p-2 hover:bg-dark-400 rounded-md transition-all duration-200" title="Chuyển đổi giao diện">
+                    <svg id="sunIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg id="moonIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                </button>
+                <button id="settingsBtn" class="px-4 py-2 hover:bg-dark-400 rounded-md transition-all duration-200 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span class="hidden sm:inline">Cài đặt</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="flex flex-1 overflow-hidden">
+            <!-- Sidebar -->
+            <aside class="w-64 bg-dark-600 border-r border-dark-300 p-4 overflow-y-auto hidden lg:block">
+                <button id="createBtn" class="w-full flex items-center justify-center gap-3 bg-gradient-to-r from-accent to-blue-500 hover:from-accent-hover hover:to-blue-400 text-dark-700 font-medium px-6 py-3 rounded-full shadow-lg hover:shadow-xl transition-all duration-200 mb-6">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>Tạo mới</span>
+                </button>
+                <div id="miniCalendar" class="mt-4"></div>
+            </aside>
+
+            <!-- Calendar Grid -->
+            <main class="flex-1 flex flex-col overflow-hidden bg-dark-700">
+                <div id="calendarHeader" class="grid bg-dark-600 border-b border-dark-300 sticky top-0 z-10" style="grid-template-columns: 60px repeat(7, 1fr);"></div>
+                <div id="calendarGrid" class="flex-1 overflow-y-auto relative"></div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Mobile Create Button -->
+    <button id="createBtnMobile" class="lg:hidden fixed bottom-6 right-6 w-14 h-14 bg-gradient-to-r from-accent to-blue-500 hover:from-accent-hover hover:to-blue-400 text-dark-700 rounded-full shadow-2xl hover:shadow-accent/50 transition-all duration-200 flex items-center justify-center z-50">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+    </button>
+
+    <!-- Modal thêm/sửa Task -->
+    <div id="taskModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 items-center justify-center p-4 animate-slide-in">
+        <div class="bg-dark-600 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl border border-dark-300">
+            <div class="flex items-center justify-between p-6 border-b border-dark-300">
+                <h3 id="modalTitle" class="text-xl font-medium">Thêm Task</h3>
+                <button id="closeModal" class="p-1 hover:bg-dark-400 rounded-full transition-all duration-200 text-gray-400 hover:text-gray-100">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div>
+                    <label for="taskTitle" class="block text-sm font-medium text-gray-300 mb-2">Tiêu đề</label>
+                    <input type="text" id="taskTitle" placeholder="Nhập tiêu đề task"
+                           class="w-full px-4 py-2.5 bg-dark-700 border border-dark-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Thời gian</label>
+                    <div class="flex items-center gap-3">
+                        <input type="time" id="taskStartTime" value="09:00"
+                               class="flex-1 px-4 py-2.5 bg-dark-700 border border-dark-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200">
+                        <span class="text-gray-400">-</span>
+                        <input type="time" id="taskEndTime" value="10:00"
+                               class="flex-1 px-4 py-2.5 bg-dark-700 border border-dark-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-300 mb-3">Màu sắc</label>
+                    <div class="flex gap-3 flex-wrap">
+                        <div data-color="#4285f4" class="color-option w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:scale-110 transition-transform duration-200" style="background: #4285f4"></div>
+                        <div data-color="#ea4335" class="color-option w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:scale-110 transition-transform duration-200" style="background: #ea4335"></div>
+                        <div data-color="#fbbc04" class="color-option w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:scale-110 transition-transform duration-200" style="background: #fbbc04"></div>
+                        <div data-color="#34a853" class="color-option w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:scale-110 transition-transform duration-200" style="background: #34a853"></div>
+                        <div data-color="#9e69af" class="color-option w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:scale-110 transition-transform duration-200" style="background: #9e69af"></div>
+                        <div data-color="#ff6d00" class="color-option w-10 h-10 rounded-full cursor-pointer border-2 border-transparent hover:scale-110 transition-transform duration-200" style="background: #ff6d00"></div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="taskRepeat" checked
+                           class="w-4 h-4 rounded border-dark-300 text-accent focus:ring-accent focus:ring-offset-dark-600">
+                    <label for="taskRepeat" class="text-sm text-gray-300 cursor-pointer">Lặp lại hàng ngày</label>
+                </div>
+
+                <div>
+                    <label for="taskDescription" class="block text-sm font-medium text-gray-300 mb-2">Mô tả</label>
+                    <textarea id="taskDescription" rows="3" placeholder="Thêm mô tả..."
+                              class="w-full px-4 py-2.5 bg-dark-700 border border-dark-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent transition-all duration-200 resize-none"></textarea>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-between p-6 border-t border-dark-300 gap-3">
+                <button id="deleteBtn" class="px-6 py-2.5 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-all duration-200 font-medium hidden">
+                    Xóa
+                </button>
+                <div class="flex gap-3 ml-auto">
+                    <button id="cancelBtn" class="px-6 py-2.5 bg-dark-500 hover:bg-dark-400 border border-dark-300 rounded-lg transition-all duration-200 font-medium">
+                        Hủy
+                    </button>
+                    <button id="saveBtn" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-dark-700 rounded-lg transition-all duration-200 font-medium shadow-lg">
+                        Lưu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Settings -->
+    <div id="settingsModal" class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 items-center justify-center p-4 animate-slide-in">
+        <div class="bg-dark-600 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-dark-300">
+            <div class="flex items-center justify-between p-6 border-b border-dark-300">
+                <h3 class="text-xl font-medium">Cài đặt Tasks lặp lại</h3>
+                <button id="closeSettings" class="p-1 hover:bg-dark-400 rounded-full transition-all duration-200 text-gray-400 hover:text-gray-100">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="p-6">
+                <h4 class="text-lg font-medium mb-4">Danh sách Tasks và lịch lặp lại</h4>
+                <p class="text-sm text-gray-400 mb-4">Chọn các ngày trong tuần mà task sẽ lặp lại</p>
+                <div id="repeatingTasksList" class="space-y-4"></div>
+            </div>
+
+            <div class="flex justify-end p-6 border-t border-dark-300">
+                <button id="closeSettingsBtn" class="px-6 py-2.5 bg-accent hover:bg-accent-hover text-dark-700 rounded-lg transition-all duration-200 font-medium shadow-lg">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="contextMenu" class="hidden fixed bg-dark-600 border border-dark-300 rounded-lg shadow-2xl z-[60] min-w-[200px] py-2 animate-slide-in">
+        <div data-action="edit" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <span>✏️</span>
+            <span>Chỉnh sửa</span>
+        </div>
+        <div class="h-px bg-dark-300 my-2"></div>
+        <div data-action="color" data-color="#4285f4" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-transparent" style="background: #4285f4"></div>
+            <span>Xanh dương</span>
+        </div>
+        <div data-action="color" data-color="#ea4335" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-transparent" style="background: #ea4335"></div>
+            <span>Đỏ</span>
+        </div>
+        <div data-action="color" data-color="#fbbc04" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-transparent" style="background: #fbbc04"></div>
+            <span>Vàng</span>
+        </div>
+        <div data-action="color" data-color="#34a853" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-transparent" style="background: #34a853"></div>
+            <span>Xanh lá</span>
+        </div>
+        <div data-action="color" data-color="#9e69af" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-transparent" style="background: #9e69af"></div>
+            <span>Tím</span>
+        </div>
+        <div data-action="color" data-color="#ff6d00" class="context-menu-item px-4 py-2.5 hover:bg-dark-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <div class="w-5 h-5 rounded-full border-2 border-transparent" style="background: #ff6d00"></div>
+            <span>Cam</span>
+        </div>
+        <div class="h-px bg-dark-300 my-2"></div>
+        <div data-action="delete" class="context-menu-item px-4 py-2.5 hover:bg-red-500/20 text-red-400 cursor-pointer transition-all duration-150 flex items-center gap-3">
+            <span>🗑️</span>
+            <span>Xóa</span>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script src="script.js"></script>
+</body>
+</html>
